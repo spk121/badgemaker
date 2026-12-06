@@ -37,6 +37,11 @@ function setOutput(name, value) {
   appendFileCommand('GITHUB_OUTPUT', `${name}<<${delim}\n${value}\n${delim}\n`);
 }
 
+function markdownImage(alt, url) {
+  const escapedAlt = String(alt).replace(/\\/g, '\\\\').replace(/\[/g, '\\[').replace(/\]/g, '\\]');
+  return `![${escapedAlt}](<${url}>)`;
+}
+
 function buildSvg() {
   const type = getInput('type', 'badge').toLowerCase();
   if (type === 'badge') {
@@ -103,7 +108,7 @@ async function run() {
   const result = await client.putFile({ repo, branch, path, content: svg, message });
   const urls = fileUrls({ serverUrl: process.env.GITHUB_SERVER_URL, repo, branch, path });
   const alt = what || filename;
-  const markdown = `![${alt.replace(/[[\]]/g, '')}](${urls.raw})`;
+  const markdown = markdownImage(alt, urls.raw);
 
   console.log(`${result}: ${repo}@${branch}:${path}`);
   console.log(`URL: ${urls.raw}`);
@@ -120,7 +125,11 @@ async function run() {
   );
 }
 
-run().catch((err) => {
-  console.log(`::error::${String(err && err.message ? err.message : err).replace(/\r?\n/g, '%0A')}`);
-  process.exitCode = 1;
-});
+if (require.main === module) {
+  run().catch((err) => {
+    console.log(`::error::${String(err && err.message ? err.message : err).replace(/\r?\n/g, '%0A')}`);
+    process.exitCode = 1;
+  });
+}
+
+module.exports = { markdownImage };

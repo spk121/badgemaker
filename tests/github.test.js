@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const { GitHubClient, fileUrls, validatePath } = require('../src/github');
 
 // A tiny fake of the endpoints the client uses. files: Map of branch -> Map of path -> content.
-function fakeGitHub({ branches = {}, conflicts = 0 } = {}) {
+function fakeGitHub({ branches = {}, conflicts = 0, refFailure = null, raceOnRef = false } = {}) {
   const state = new Map(Object.entries(branches).map(([b, files]) => [b, new Map(Object.entries(files))]));
   const calls = [];
   let pendingConflicts = conflicts;
@@ -56,7 +56,12 @@ function fakeGitHub({ branches = {}, conflicts = 0 } = {}) {
     }
     if (u.pathname === '/repos/o/r/git/refs') {
       const b = body.ref.replace('refs/heads/', '');
+      if (refFailure) return json(422, { message: refFailure });
       if (state.has(b)) return json(422, { message: 'Reference already exists' });
+      if (raceOnRef) {
+        state.set(b, new Map());
+        return json(422, { message: 'Reference already exists' });
+      }
       state.set(b, new Map(lastTree.map((t) => [t.path, t.content])));
       return json(201, {});
     }
@@ -73,6 +78,18 @@ test('creates an orphan branch when it does not exist', async () => {
   const fake = fakeGitHub();
   assert.equal(await put(fake, '<svg/>'), 'created-branch');
   assert.equal(fake.state.get('badges').get('master/a.svg'), '<svg/>');
+});
+
+test('handles a branch created between checking and creating its ref', async () => {
+  const fake = fakeGitHub({ raceOnRef: true });
+  assert.equal(await put(fake, '<svg/>'), 'created');
+  assert.equal(fake.state.get('badges').get('master/a.svg'), '<svg/>');
+});
+
+test('preserves a branch creation validation error when no branch exists', async () => {
+  const fake = fakeGitHub({ refFailure: 'Invalid branch name' });
+  await assert.rejects(put(fake, '<svg/>'), /Creating branch failed with HTTP 422: Invalid branch name/);
+  assert.equal(fake.calls.filter((call) => call === 'POST /repos/o/r/git/trees').length, 1);
 });
 
 test('creates, updates, and skips unchanged files', async () => {

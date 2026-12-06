@@ -51,6 +51,8 @@ class SvgTests(unittest.TestCase):
         self.assertEqual(badgemaker.resolve_color(" Failure "), "#cf222e")
         self.assertEqual(badgemaker.resolve_color("whatever"), "#0969da")
         self.assertEqual(badgemaker.resolve_color("failure", "blue"), "blue")
+        self.assertEqual(badgemaker.resolve_color("warning"), "#6b4f00")
+        self.assertEqual(badgemaker.resolve_color("unstable"), "#6b4f00")
         for bad in ['red" onload="alert(1)', "url(#evil)"]:
             with self.assertRaises(ValueError):
                 badgemaker.resolve_color("x", bad)
@@ -84,9 +86,11 @@ class SvgTests(unittest.TestCase):
 class FakeGitHub:
     """In-memory fake of the REST endpoints the client uses."""
 
-    def __init__(self, branches=None, conflicts=0):
+    def __init__(self, branches=None, conflicts=0, ref_failure=None, race_on_ref=False):
         self.state = {b: dict(files) for b, files in (branches or {}).items()}
         self.conflicts = conflicts
+        self.ref_failure = ref_failure
+        self.race_on_ref = race_on_ref
         self.calls = []
         self.last_tree = None
 
@@ -133,7 +137,12 @@ class FakeGitHub:
             return 201, {"sha": "commit1"}
         if path_part == "/repos/o/r/git/refs":
             b = body["ref"][len("refs/heads/"):]
+            if self.ref_failure:
+                return 422, {"message": self.ref_failure}
             if b in self.state:
+                return 422, {"message": "Reference already exists"}
+            if self.race_on_ref:
+                self.state[b] = {}
                 return 422, {"message": "Reference already exists"}
             self.state[b] = {t["path"]: t["content"] for t in self.last_tree}
             return 201, {}
@@ -150,6 +159,17 @@ class PublishTests(unittest.TestCase):
         fake = FakeGitHub()
         self.assertEqual(self.put(fake, "<svg/>"), "created-branch")
         self.assertEqual(fake.state["badges"]["master/a.svg"], "<svg/>")
+
+    def test_handles_branch_created_between_check_and_ref_creation(self):
+        fake = FakeGitHub(race_on_ref=True)
+        self.assertEqual(self.put(fake, "<svg/>"), "created")
+        self.assertEqual(fake.state["badges"]["master/a.svg"], "<svg/>")
+
+    def test_preserves_branch_creation_validation_error(self):
+        fake = FakeGitHub(ref_failure="Invalid branch name")
+        with self.assertRaisesRegex(badgemaker.PublishError, "Creating branch failed with HTTP 422: Invalid branch name"):
+            self.put(fake, "<svg/>")
+        self.assertEqual(fake.calls.count("POST /repos/o/r/git/trees"), 1)
 
     def test_create_update_unchanged(self):
         fake = FakeGitHub({"badges": {}})

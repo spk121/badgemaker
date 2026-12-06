@@ -81,7 +81,10 @@ class GitHubClient {
       sha: commit.data.sha,
     });
     if (ref.status === 201) return true;
-    if (ref.status === 422) return false; // someone else created the branch first
+    if (ref.status === 422) {
+      const branchRef = await this.request('GET', `/repos/${repo}/branches/${encodeURIComponent(branch)}`);
+      if (branchRef.status === 200) return false; // someone else created the branch first
+    }
     throw this.fail('Creating branch', ref);
   }
 

@@ -39,6 +39,20 @@ test('status keywords pick colors, case-insensitively', () => {
   assert.equal(resolveColor('failure', 'blue'), 'blue');
 });
 
+test('warning colors keep white badge text readable across the gradient', () => {
+  const color = resolveColor('warning');
+  assert.equal(resolveColor('unstable'), color);
+  assert.equal(color, '#6b4f00');
+  const linear = (channel) => {
+    const value = channel / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  };
+  const luminance = (rgb) =>
+    rgb.map((channel) => linear(channel)).reduce((sum, channel, i) => sum + channel * [0.2126, 0.7152, 0.0722][i], 0);
+  const top = color.match(/[0-9a-f]{2}/gi).map((hex) => parseInt(hex, 16) * 0.8 + 255 * 0.2);
+  assert.ok((1.05 / (luminance(top) + 0.05)) >= 4.5);
+});
+
 test('rejects colors that could break out of the attribute', () => {
   assert.throws(() => resolveColor('x', 'red" onload="alert(1)'), /Invalid color/);
   assert.throws(() => resolveColor('x', 'url(#evil)'), /Invalid color/);

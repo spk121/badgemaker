@@ -54,8 +54,8 @@ STATUS_COLORS = {
     "failed": "#cf222e",
     "fail": "#cf222e",
     "error": "#cf222e",
-    "warning": "#d4a72c",
-    "unstable": "#d4a72c",
+    "warning": "#6b4f00",
+    "unstable": "#6b4f00",
     "cancelled": "#6e7781",
     "canceled": "#6e7781",
     "skipped": "#6e7781",
@@ -331,8 +331,12 @@ class GitHubClient:
         )
         if st == 201:
             return True
-        if st == 422:  # someone else created the branch first
-            return False
+        if st == 422:
+            bst, _ = self.request(
+                "GET", "/repos/%s/branches/%s" % (repo, urllib.parse.quote(branch, safe=""))
+            )
+            if bst == 200:  # someone else created the branch first
+                return False
         raise self._fail("Creating branch", st, ref)
 
     def put_file(self, repo, branch, path, content, message):

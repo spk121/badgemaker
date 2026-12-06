@@ -9,6 +9,6 @@
   },
   "scripts": {
     "test": "node --test \"tests/*.test.js\" && python3 -m unittest discover -s python",
-    "update-fixtures": "UPDATE_FIXTURES=1 node --test \"tests/*.test.js\""
+    "update-fixtures": "node -e \"process.env.UPDATE_FIXTURES='1'; require('node:child_process').execFileSync(process.execPath, ['--test', 'tests/*.test.js'], { stdio: 'inherit' })\""
   }
 }
