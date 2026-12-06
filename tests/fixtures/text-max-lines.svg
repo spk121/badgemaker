@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="152" height="64">
+  <rect width="152" height="64" rx="4" ry="4" fill="#000"/>
+  <text font-family="DejaVu Sans Mono,Consolas,Menlo,monospace" font-size="13" fill="#fff">
+    <tspan x="8" y="24" xml:space="preserve" style="white-space: pre;">make  check-TESTS</tspan>
+    <tspan x="8" y="40" xml:space="preserve" style="white-space: pre;">PASS: test-foo</tspan>
+    <tspan x="8" y="56" xml:space="preserve" style="white-space: pre;">FAIL: test-bar</tspan>
+  </text>
+</svg>

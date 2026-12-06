@@ -1,0 +1,81 @@
+name: badgemaker
+description: >-
+  Make SVG status badges and text panels in CI and commit them to a branch
+  (by default an orphan "badges" branch) so a README can display them.
+author: spk121
+branding:
+  icon: award
+  color: green
+
+inputs:
+  type:
+    description: '"badge" for a label/status badge, or "text" for a panel of preformatted text.'
+    default: badge
+  label:
+    description: (badge) Text on the left, white on black. Leave empty for a status-only badge.
+    default: ''
+  status:
+    description: >-
+      (badge) Text on the right. Keywords such as success, failure, cancelled
+      and skipped pick a color automatically, so steps.<id>.outcome works as is.
+    default: ''
+  color:
+    description: (badge) Color of the right side: a name, #hex, rgb() or hsl(). Default depends on status.
+    default: ''
+  text:
+    description: (text) The text to show.
+    default: ''
+  text-file:
+    description: (text) Read the text from this file instead, e.g. a test log.
+    default: ''
+  start-pattern:
+    description: (text) Regular expression; show the text starting at the first matching line.
+    default: ''
+  max-lines:
+    description: (text) Show at most this many lines (0 for no limit).
+    default: '50'
+  missing-text:
+    description: (text) Shown when text-file does not exist or start-pattern does not match.
+    default: No output
+  filename:
+    description: Name of the SVG file in the branch, e.g. msys.svg. Required when publish is true.
+    default: ''
+  directory:
+    description: Directory in the branch for the file. Defaults to the name of the branch or tag being built.
+    default: ${{ github.ref_name }}
+  branch:
+    description: Branch to commit to. Created as an orphan branch if it does not exist.
+    default: badges
+  repository:
+    description: Repository to commit to (owner/name). Another repository needs a token that can write to it.
+    default: ${{ github.repository }}
+  token:
+    description: Token used to commit. The default GITHUB_TOKEN needs "permissions: contents: write".
+    default: ${{ github.token }}
+  commit-message:
+    description: Commit message. Default names the file and the badge.
+    default: ''
+  publish:
+    description: Set to false to only generate the SVG (see output-file and the svg output).
+    default: 'true'
+  output-file:
+    description: Also write the SVG to this local file.
+    default: ''
+
+outputs:
+  svg:
+    description: The SVG document.
+  result:
+    description: unchanged, created, updated, or created-branch.
+  path:
+    description: Path of the file in the branch.
+  url:
+    description: raw.githubusercontent.com URL of the file, for public repositories.
+  blob-url:
+    description: github.com URL of the file with ?raw=true, which also works in private repositories.
+  markdown:
+    description: Markdown image tag for a README.
+
+runs:
+  using: node24
+  main: src/main.js

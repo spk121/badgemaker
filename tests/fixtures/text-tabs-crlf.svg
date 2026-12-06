@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80">
+  <rect width="120" height="80" rx="4" ry="4" fill="#000"/>
+  <text font-family="DejaVu Sans Mono,Consolas,Menlo,monospace" font-size="13" fill="#fff">
+    <tspan x="8" y="24" xml:space="preserve" style="white-space: pre;">a   b</tspan>
+    <tspan x="8" y="40" xml:space="preserve" style="white-space: pre;">ab  c</tspan>
+    <tspan x="8" y="56" xml:space="preserve" style="white-space: pre;">    abcd    e</tspan>
+    <tspan x="8" y="72" xml:space="preserve" style="white-space: pre;">&lt;&amp;&gt;</tspan>
+  </text>
+</svg>

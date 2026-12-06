@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="248" height="160">
+  <rect width="248" height="160" rx="4" ry="4" fill="#000"/>
+  <text font-family="DejaVu Sans Mono,Consolas,Menlo,monospace" font-size="13" fill="#fff">
+    <tspan x="8" y="24" xml:space="preserve" style="white-space: pre;">Totals for this test run:</tspan>
+    <tspan x="8" y="40" xml:space="preserve" style="white-space: pre;">passes:                 44030</tspan>
+    <tspan x="8" y="56" xml:space="preserve" style="white-space: pre;">failures:               0</tspan>
+    <tspan x="8" y="72" xml:space="preserve" style="white-space: pre;">unexpected passes:      0</tspan>
+    <tspan x="8" y="88" xml:space="preserve" style="white-space: pre;">expected failures:      24</tspan>
+    <tspan x="8" y="104" xml:space="preserve" style="white-space: pre;">unresolved test cases:  578</tspan>
+    <tspan x="8" y="120" xml:space="preserve" style="white-space: pre;">untested test cases:    1</tspan>
+    <tspan x="8" y="136" xml:space="preserve" style="white-space: pre;">unsupported test cases: 2</tspan>
+    <tspan x="8" y="152" xml:space="preserve" style="white-space: pre;">errors:                 0</tspan>
+  </text>
+</svg>

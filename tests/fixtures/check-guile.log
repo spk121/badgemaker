@@ -1,0 +1,16 @@
+make  check-TESTS
+PASS: test-foo
+FAIL: test-bar
+
+Totals for this test run:
+passes:                 44030
+failures:               0
+unexpected passes:      0
+expected failures:      24
+unresolved test cases:  578
+untested test cases:    1
+unsupported test cases: 2
+errors:                 0
+
+make[2]: Leaving directory
+more noise

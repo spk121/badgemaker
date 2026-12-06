@@ -1,46 +1,197 @@
-# Verbose Waffle
+# badgemaker
 
-Verbose Waffle is a set of shell scripts and batch scripts to generate
-"badges", those small images that say if a build is passing or failing.
+[![CI](https://raw.githubusercontent.com/spk121/badgemaker/badges/master/ci.svg)](https://github.com/spk121/badgemaker/actions/workflows/ci.yml)
 
-## Features
-- A script for simple badges with custom text
-- A script for badges that report test failure counts
-- A script that converts preformatted text into images
-- TODO: Cross-platform - most scripts come as shell and as bat
+badgemaker makes CI badges that say more than "passing": one badge per
+platform, custom labels and colors, or a panel showing the totals from a test
+log. It commits the SVGs to a branch of your repository (by default an orphan
+branch called `badges`), and your README links to them.
 
-## Installation
-This project requires no installation and has no dependencies.
-Each shell script or batch script is standalone.
-There is no makefile or install script for this project.
-Just clone or download the project and run the script.
+It comes in two forms that produce identical SVGs:
 
-## Usage
-Quick examples of how to run the scripts.
-- Basic badge: ./scripts/basic.sh "My Project" "passing" "green" > badge.svg
-- Text to SVG: ./scripts/txt2svg.sh < input.txt > output.svg
-- TODO: Note: "See `docs/usage.md` for advanced options."
+- **A GitHub Action** (`action.yml`, `src/`), written in JavaScript with no
+  dependencies. It runs on every GitHub-hosted runner — Linux, macOS and
+  Windows, including MSYS2 and Cygwin jobs — because the runner brings its own
+  Node.js. Nothing needs to be installed.
+- **A Python script** (`python/badgemaker.py`), standard library only, for
+  other CI systems or for running by hand.
 
-## Directory Structure
-- `scripts/`: Core shell and batch scripts.
-- `inputs/`: Sample text files for testing.
-- TODO: `outputs/`: Example generated images.
-- TODO: `docs/`: Detailed documentation.
+![Ubuntu success](tests/fixtures/badge-success.svg)
+![MinGW failure](tests/fixtures/badge-failure.svg)
+![tests](tests/fixtures/badge-unicode.svg)
 
-## Examples
-Showcase the tool in action.
-- Input: `inputs/test1.txt`
-    Output: `outputs/test1_output.png` (optionally embed an image: `![Sample](outputs/test1_output.png)`).
-- Command: `./scripts/generate.sh inputs/test2.txt outputs/test2.jpg`
+![test totals](tests/fixtures/text-totals.svg)
 
-## Contributing
-How others can help (optional but common).
-- "Pull requests welcome! See `docs/contributing.md` for guidelines."
-- "Report bugs in the Issues tab."
+## Quick start (GitHub Action)
+
+```yaml
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: write          # lets the default token push the badges branch
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        id: build
+        run: make
+
+      - name: Badge
+        if: always()           # make a badge even when the build fails
+        uses: spk121/badgemaker@v1
+        with:
+          label: Windows
+          status: ${{ steps.build.outcome }}
+          filename: windows.svg
+```
+
+Then, in your README:
+
+```markdown
+![Windows](https://raw.githubusercontent.com/OWNER/REPO/badges/master/windows.svg)
+```
+
+The badge is committed as `master/windows.svg` in the `badges` branch: by
+default the directory is the name of the branch being built, so each branch
+gets its own badges. The step summary of each run shows the exact Markdown to
+paste.
+
+Status keywords pick a color automatically: `success`/`passing`/`ok` are
+green, `failure`/`failed`/`error` are red, `warning`/`unstable` are yellow,
+`cancelled`/`skipped` are grey, and anything else is blue. `steps.<id>.outcome`,
+`job.status` and `needs.<job>.result` can be passed straight in.
+
+### A panel from a test log
+
+```yaml
+      - name: Test
+        id: check
+        run: make check
+
+      - name: Test totals
+        if: always()
+        uses: spk121/badgemaker@v1
+        with:
+          type: text
+          text-file: check-guile.log
+          start-pattern: '^Totals for this test run'
+          max-lines: 11
+          missing-text: Complete test failure
+          filename: windows-check.svg
+```
+
+### Matrix builds
+
+Parallel jobs can publish at the same time; the action retries if another job
+pushed first.
+
+```yaml
+    strategy:
+      matrix:
+        sys: [MINGW64, UCRT64, CLANG64]
+    steps:
+      # ...
+      - uses: spk121/badgemaker@v1
+        if: always()
+        with:
+          label: ${{ matrix.sys }}
+          status: ${{ steps.build.outcome }}
+          filename: ${{ matrix.sys }}.svg
+```
+
+### Pull requests
+
+Pull requests from forks get a read-only token, so publishing fails there. Skip
+the step with `if: always() && github.event_name != 'pull_request'`, or set
+`publish: false` to only generate the SVG.
+
+### Private repositories
+
+`raw.githubusercontent.com` links do not render in a private repository's
+README. Use the `blob` form, which GitHub authorizes for each viewer:
+
+```markdown
+![Windows](https://github.com/OWNER/REPO/blob/badges/master/windows.svg?raw=true)
+```
+
+### Publishing to another repository
+
+Set `repository: OWNER/badges` and pass a token that can write to it (a
+fine-grained personal access token with *Contents: read and write* on that
+repository, stored as a secret): `token: ${{ secrets.BADGE_TOKEN }}`. The
+default token can only write to the repository running the workflow.
+
+### Inputs
+
+| Input | Default | |
+|---|---|---|
+| `type` | `badge` | `badge` or `text` |
+| `label` | | (badge) left text, white on black; empty for a status-only badge |
+| `status` | | (badge) right text |
+| `color` | from `status` | (badge) a color name, `#hex`, `rgb()` or `hsl()` |
+| `text` | | (text) the text to show |
+| `text-file` | | (text) read the text from this file |
+| `start-pattern` | | (text) regular expression: start at the first matching line |
+| `max-lines` | `50` | (text) at most this many lines; `0` for no limit |
+| `missing-text` | `No output` | (text) shown if `text-file` is missing or `start-pattern` does not match |
+| `filename` | | file name in the branch, e.g. `msys.svg`; required when publishing |
+| `directory` | `${{ github.ref_name }}` | directory in the branch |
+| `branch` | `badges` | branch to commit to; created as an orphan branch if missing |
+| `repository` | `${{ github.repository }}` | repository to commit to |
+| `token` | `${{ github.token }}` | token used to commit |
+| `commit-message` | automatic | |
+| `publish` | `true` | `false` to only generate the SVG |
+| `output-file` | | also write the SVG to this local file |
+
+Outputs: `svg`, `result` (`created`, `updated`, `unchanged` or
+`created-branch`), `path`, `url`, `blob-url` and `markdown`.
+
+## Python script
+
+`python/badgemaker.py` needs Python 3.8 or later and nothing else. Copy it
+anywhere, or run it from a checkout of this repository.
+
+```bash
+python badgemaker.py badge --label Cygwin --status success > cygwin.svg
+python badgemaker.py badge --label coverage --status 87% --color '#fe7d37' -o coverage.svg
+python badgemaker.py text --file check-guile.log --start-pattern '^Totals' --max-lines 11 -o check.svg
+make check 2>&1 | tail -n 20 | python badgemaker.py text -o tail.svg
+```
+
+To publish, set `GITHUB_TOKEN` to a token that can write to the repository,
+and either publish an existing file or add `--publish PATH` when generating:
+
+```bash
+python badgemaker.py publish cygwin.svg --repo OWNER/REPO --path master/cygwin.svg
+python badgemaker.py badge --label Cygwin --status failure --publish master/cygwin.svg
+```
+
+`--repo` defaults to `$GITHUB_REPOSITORY` and `--branch` to `badges`. Run
+`python badgemaker.py <command> --help` for every option.
+
+## Development
+
+```bash
+npm test
+```
+
+runs the JavaScript tests (`node --test "tests/*.test.js"`) and the Python
+tests (`python -m unittest discover -s python`). Both check the same fixtures,
+`tests/fixtures/cases.json` and the `.svg` files beside it, so the two
+implementations cannot drift apart. After an intentional change to the SVG
+output, run `npm run update-fixtures`, make the same change in
+`python/badgemaker.py`, and run `npm test`.
+
+There is no build step: the action runs `src/main.js` directly.
+
+## History
+
+This project used to be called Verbose Waffle, a set of shell, PowerShell and
+Perl scripts that pushed badges to a separate `badges` repository through a git
+submodule. The action replaces all of them, and writes to a branch of your own
+repository so no personal access token is needed.
 
 ## License
-They are pretty simple scripts so I'm feel odd even giving them
-a license, but LGPL 2.1+, I suppose.  `LICENSE` file for details.
 
-## Acknowledgments
-- Credit: Thanks to everyone who wrote the Github docs and the SVG docs.
+See [LICENSE](LICENSE).
