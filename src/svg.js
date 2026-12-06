@@ -162,13 +162,24 @@ function splitLines(text) {
 }
 
 // Picks the part of a log worth showing. With a startPattern (a regular
-// expression), the excerpt begins at the first matching line; if nothing
-// matches, returns null. maxLines > 0 caps the number of lines.
-function excerpt(text, { startPattern = '', maxLines = 0 } = {}) {
-  let lines = splitLines(text);
+// expression), the excerpt begins at the first or last matching line
+// (startMatch: 'first' or 'last'); if nothing matches, returns null.
+// maxLines > 0 caps the number of lines.
+function excerpt(text, { startPattern = '', startMatch = 'last', maxLines = 0 } = {}) {
+  if (startMatch !== 'first' && startMatch !== 'last') {
+    throw new Error(`start-match must be "first" or "last", got ${JSON.stringify(startMatch)}`);
+  }
+  // NUL bytes turn up in logs from some Windows toolchains; drop them first.
+  let lines = splitLines(String(text ?? '').replace(/\u0000/g, ''));
   if (startPattern) {
     const re = new RegExp(startPattern);
-    const i = lines.findIndex((l) => re.test(l));
+    let i = -1;
+    for (let j = 0; j < lines.length; j++) {
+      if (re.test(lines[j])) {
+        i = j;
+        if (startMatch === 'first') break;
+      }
+    }
     if (i < 0) return null;
     lines = lines.slice(i);
   }
@@ -176,14 +187,23 @@ function excerpt(text, { startPattern = '', maxLines = 0 } = {}) {
   return lines.join('\n');
 }
 
-// Preformatted text, white-on-black, in a monospace font.
-function makeTextPanel(text) {
-  let lines = splitLines(text).map((l) => expandTabs(l.replace(INVALID_XML, '')).replace(/ +$/, ''));
+// Preformatted text, white-on-black, in a monospace font. Lines longer than
+// maxColumns (if > 0) are cut short and end with an ellipsis, so that a
+// runaway log line cannot produce an enormous image.
+function makeTextPanel(text, { maxColumns = 200 } = {}) {
+  let lines = splitLines(text).map((l) => {
+    let line = expandTabs(l.replace(INVALID_XML, '')).replace(/ +$/, '');
+    if (maxColumns > 0) {
+      const chars = [...line];
+      if (chars.length > maxColumns) line = chars.slice(0, Math.max(maxColumns - 1, 0)).join('') + '\u2026';
+    }
+    return line;
+  });
   while (lines.length > 0 && lines[0] === '') lines.shift();
   while (lines.length > 0 && lines[lines.length - 1] === '') lines.pop();
   if (lines.length === 0) lines = [''];
 
-  const longest = Math.max(...lines.map((l) => [...l].length));
+  const longest = lines.reduce((m, l) => Math.max(m, [...l].length), 0);
   const width = longest * PANEL_CHAR_WIDTH + 2 * PANEL_PADDING;
   const height = lines.length * PANEL_LINE_HEIGHT + 2 * PANEL_PADDING;
 

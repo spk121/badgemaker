@@ -14,8 +14,13 @@ const cases = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'cases.json'), 'utf
 function render(c) {
   if (c.type === 'badge') return makeBadge({ label: c.label, status: c.status, color: c.color });
   let text = c.textFile ? fs.readFileSync(path.join(FIXTURES, c.textFile), 'utf8') : c.text;
-  text = excerpt(text, { startPattern: c.startPattern || '', maxLines: c.maxLines || 0 });
-  return makeTextPanel(text === null ? c.missingText || 'No output' : text);
+  const shown = excerpt(text, {
+    startPattern: c.startPattern || '',
+    startMatch: c.startMatch || 'last',
+    maxLines: c.maxLines || 0,
+  });
+  const fallback = c.noMatchText || c.missingText || 'No output';
+  return makeTextPanel(shown === null ? fallback : shown, { maxColumns: c.maxColumns ?? 200 });
 }
 
 for (const c of cases) {
@@ -50,6 +55,10 @@ test('text width is monotonic and whole', () => {
 
 test('excerpt', () => {
   assert.equal(excerpt('a\nb\nc', { startPattern: 'b' }), 'b\nc');
+  assert.equal(excerpt('T 1\nx\nT 2\ny', { startPattern: '^T' }), 'T 2\ny');
+  assert.equal(excerpt('T 1\nx\nT 2\ny', { startPattern: '^T', startMatch: 'first', maxLines: 2 }), 'T 1\nx');
+  assert.equal(excerpt('a\u0000b\nc'), 'ab\nc');
+  assert.throws(() => excerpt('x', { startMatch: 'middle' }), /start-match/);
   assert.equal(excerpt('a\nb\nc', { startPattern: 'z' }), null);
   assert.equal(excerpt('a\nb\nc', { maxLines: 2 }), 'a\nb');
 });
@@ -57,4 +66,12 @@ test('excerpt', () => {
 test('output is well-formed enough to have no raw control characters', () => {
   const svg = makeTextPanel('a\u0001b\u001bc');
   assert.ok(!/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(svg));
+});
+
+test('a whole log on one line cannot make a giant image', () => {
+  const svg = makeTextPanel('x'.repeat(1_000_000));
+  assert.ok(svg.length < 2000);
+  assert.match(svg, /width="1616"/); // 200 columns * 8px + 16px padding
+  assert.match(svg, /\u2026<\/tspan>/);
+  assert.match(makeTextPanel('x'.repeat(300), { maxColumns: 0 }), /width="2416"/);
 });

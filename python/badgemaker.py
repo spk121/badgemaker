@@ -9,7 +9,7 @@ is byte-identical to the action's; tests/fixtures/cases.json checks that.
 Commands:
 
   badgemaker.py badge --label MSYS --status success > msys.svg
-  badgemaker.py text --file check.log --start-pattern "^Totals" -o check.svg
+  badgemaker.py text --file check-guile.log --start-pattern "^Totals" -o check.svg
   badgemaker.py publish msys.svg --path master/msys.svg
 
 `badge` and `text` also accept --publish PATH to generate and publish in one
@@ -191,27 +191,41 @@ def _split_lines(text):
     return (text or "").replace("\r\n", "\n").replace("\r", "\n").split("\n")
 
 
-def excerpt(text, start_pattern="", max_lines=0):
+def excerpt(text, start_pattern="", max_lines=0, start_match="last"):
     """Pick the part of a log worth showing. With start_pattern (a regular
-    expression), begin at the first matching line; return None if nothing
-    matches. max_lines > 0 caps the number of lines."""
-    lines = _split_lines(text)
+    expression), begin at the first or last matching line (start_match);
+    return None if nothing matches. max_lines > 0 caps the number of lines."""
+    if start_match not in ("first", "last"):
+        raise ValueError('start-match must be "first" or "last", got %r' % start_match)
+    # NUL bytes turn up in logs from some Windows toolchains; drop them first.
+    lines = _split_lines((text or "").replace("\0", ""))
     if start_pattern:
         rx = re.compile(start_pattern)
+        found = -1
         for i, line in enumerate(lines):
             if rx.search(line):
-                lines = lines[i:]
-                break
-        else:
+                found = i
+                if start_match == "first":
+                    break
+        if found < 0:
             return None
+        lines = lines[found:]
     if max_lines > 0:
         lines = lines[:max_lines]
     return "\n".join(lines)
 
 
-def make_text_panel(text):
-    """Preformatted text, white-on-black, in a monospace font."""
-    lines = [_expand_tabs(_strip_invalid(l)).rstrip(" ") for l in _split_lines(text)]
+def _clip(line, max_columns):
+    if max_columns > 0 and len(line) > max_columns:
+        return line[: max(max_columns - 1, 0)] + "\u2026"
+    return line
+
+
+def make_text_panel(text, max_columns=200):
+    """Preformatted text, white-on-black, in a monospace font. Lines longer
+    than max_columns (if > 0) are cut short and end with an ellipsis, so that
+    a runaway log line cannot produce an enormous image."""
+    lines = [_clip(_expand_tabs(_strip_invalid(l)).rstrip(" "), max_columns) for l in _split_lines(text)]
     while lines and lines[0] == "":
         lines.pop(0)
     while lines and lines[-1] == "":
@@ -219,7 +233,7 @@ def make_text_panel(text):
     if not lines:
         lines = [""]
 
-    longest = max(len(l) for l in lines)
+    longest = max(len(l) for l in lines)  # lines is never empty
     width = longest * PANEL_CHAR_WIDTH + 2 * PANEL_PADDING
     height = len(lines) * PANEL_LINE_HEIGHT + 2 * PANEL_PADDING
 
@@ -430,9 +444,14 @@ def main(argv=None):
 
     pt = sub.add_parser("text", help="make a panel of preformatted text")
     pt.add_argument("--file", help="read text from this file (default: stdin)")
-    pt.add_argument("--start-pattern", default="", help="regex; start at the first matching line")
+    pt.add_argument("--start-pattern", default="", help="regex; start at a matching line")
+    pt.add_argument("--start-match", choices=("first", "last"), default="last",
+                    help="which matching line to start at (default: last)")
     pt.add_argument("--max-lines", type=int, default=50, help="show at most this many lines (0: no limit; default 50)")
-    pt.add_argument("--missing-text", default="No output", help="shown if --file is missing or the pattern does not match")
+    pt.add_argument("--max-columns", type=int, default=200,
+                    help="cut lines longer than this, ending them with an ellipsis (0: no limit; default 200)")
+    pt.add_argument("--missing-text", default="No output", help="shown if --file does not exist")
+    pt.add_argument("--no-match-text", help="shown if --start-pattern matches nothing (default: --missing-text)")
     pt.add_argument("-o", "--output", help="write the SVG here instead of stdout")
     _add_publish_args(pt, required=False)
 
@@ -449,19 +468,19 @@ def main(argv=None):
         if args.command == "badge":
             svg = make_badge(args.status, label=args.label, color=args.color)
         else:
-            if args.max_lines < 0:
-                raise ValueError("--max-lines must be >= 0")
-            if args.file:
-                text = _read_text(args.file) if os.path.isfile(args.file) else None
-                if text is None:
-                    print("warning: %s not found; using --missing-text" % args.file, file=sys.stderr)
+            if args.max_lines < 0 or args.max_columns < 0:
+                raise ValueError("--max-lines and --max-columns must be >= 0")
+            no_match = args.missing_text if args.no_match_text is None else args.no_match_text
+            if args.file and not os.path.isfile(args.file):
+                print("warning: %s not found; using --missing-text" % args.file, file=sys.stderr)
+                shown = args.missing_text
             else:
-                text = sys.stdin.read()
-            if text is not None:
-                text = excerpt(text, args.start_pattern, args.max_lines)
-                if text is None:
-                    print("warning: start pattern not found; using --missing-text", file=sys.stderr)
-            svg = make_text_panel(args.missing_text if text is None else text)
+                text = _read_text(args.file) if args.file else sys.stdin.read()
+                shown = excerpt(text, args.start_pattern, args.max_lines, args.start_match)
+                if shown is None:
+                    print("warning: start pattern not found; using --no-match-text", file=sys.stderr)
+                    shown = no_match
+            svg = make_text_panel(shown, max_columns=args.max_columns)
 
         if args.output:
             with open(args.output, "w", encoding="utf-8", newline="\n") as f:

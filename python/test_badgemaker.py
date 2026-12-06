@@ -30,8 +30,9 @@ def render(case):
     if case["type"] == "badge":
         return badgemaker.make_badge(case["status"], label=case.get("label", ""), color=case.get("color"))
     text = read(os.path.join(FIXTURES, case["textFile"])) if "textFile" in case else case["text"]
-    text = badgemaker.excerpt(text, case.get("startPattern", ""), case.get("maxLines", 0))
-    return badgemaker.make_text_panel(case.get("missingText", "No output") if text is None else text)
+    shown = badgemaker.excerpt(text, case.get("startPattern", ""), case.get("maxLines", 0), case.get("startMatch", "last"))
+    fallback = case.get("noMatchText") or case.get("missingText") or "No output"
+    return badgemaker.make_text_panel(fallback if shown is None else shown, max_columns=case.get("maxColumns", 200))
 
 
 class FixtureTests(unittest.TestCase):
@@ -62,6 +63,18 @@ class SvgTests(unittest.TestCase):
         self.assertEqual(badgemaker.excerpt("a\nb\nc", "b"), "b\nc")
         self.assertIsNone(badgemaker.excerpt("a\nb\nc", "z"))
         self.assertEqual(badgemaker.excerpt("a\nb\nc", max_lines=2), "a\nb")
+        self.assertEqual(badgemaker.excerpt("T 1\nx\nT 2\ny", "^T"), "T 2\ny")
+        self.assertEqual(badgemaker.excerpt("T 1\nx\nT 2\ny", "^T", 2, "first"), "T 1\nx")
+        self.assertEqual(badgemaker.excerpt("a\0b\nc"), "ab\nc")
+        with self.assertRaises(ValueError):
+            badgemaker.excerpt("x", start_match="middle")
+
+    def test_giant_line_is_clipped(self):
+        svg = badgemaker.make_text_panel("x" * 1000000)
+        self.assertLess(len(svg), 2000)
+        self.assertIn('width="1616"', svg)
+        self.assertIn("\u2026</tspan>", svg)
+        self.assertIn('width="2416"', badgemaker.make_text_panel("x" * 300, max_columns=0))
 
     def test_no_control_characters(self):
         svg = badgemaker.make_text_panel("a\u0001b\u001bc")
@@ -198,10 +211,19 @@ class CliTests(unittest.TestCase):
             dest = os.path.join(d, "out.svg")
             code, _, _ = self.run_cli(
                 "text", "--file", os.path.join(FIXTURES, "check-guile.log"),
-                "--start-pattern", "^Totals for this test run", "--max-lines", "9", "-o", dest,
+                "--start-pattern", "^Totals for this test run", "--max-lines", "10", "-o", dest,
             )
             self.assertEqual(code, 0)
             self.assertEqual(read(dest), read(os.path.join(FIXTURES, "text-totals.svg")))
+
+    def test_no_match_text(self):
+        code, out, err = self.run_cli(
+            "text", "--file", os.path.join(FIXTURES, "check-guile.log"), "--start-pattern", "^No such line",
+            "--missing-text", "Complete test failure", "--no-match-text", "Test totals section not found in log",
+        )
+        self.assertEqual(code, 0)
+        self.assertIn("not found", err)
+        self.assertEqual(out, read(os.path.join(FIXTURES, "text-no-match-text.svg")))
 
     def test_missing_file_uses_missing_text(self):
         code, out, err = self.run_cli("text", "--file", "/no/such/file", "--missing-text", "Complete test failure")

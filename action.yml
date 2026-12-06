@@ -29,14 +29,23 @@ inputs:
     description: (text) Read the text from this file instead, e.g. a test log.
     default: ''
   start-pattern:
-    description: (text) Regular expression; show the text starting at the first matching line.
+    description: (text) Regular expression; show the text starting at a matching line.
     default: ''
+  start-match:
+    description: (text) Which matching line to start at when start-pattern matches several, "first" or "last".
+    default: last
   max-lines:
     description: (text) Show at most this many lines (0 for no limit).
     default: '50'
+  max-columns:
+    description: (text) Cut lines longer than this, ending them with an ellipsis (0 for no limit).
+    default: '200'
   missing-text:
-    description: (text) Shown when text-file does not exist or start-pattern does not match.
+    description: (text) Shown when text-file does not exist.
     default: No output
+  no-match-text:
+    description: (text) Shown when start-pattern matches nothing. Defaults to missing-text.
+    default: ''
   filename:
     description: Name of the SVG file in the branch, e.g. msys.svg. Required when publish is true.
     default: ''

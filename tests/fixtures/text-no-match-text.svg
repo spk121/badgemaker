@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="304" height="32">
+  <rect width="304" height="32" rx="4" ry="4" fill="#000"/>
+  <text font-family="DejaVu Sans Mono,Consolas,Menlo,monospace" font-size="13" fill="#fff">
+    <tspan x="8" y="24" xml:space="preserve" style="white-space: pre;">Test totals section not found in log</tspan>
+  </text>
+</svg>

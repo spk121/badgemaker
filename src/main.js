@@ -21,6 +21,12 @@ function getBool(name, fallback) {
   throw new Error(`Input ${name} must be true or false, got ${JSON.stringify(v)}`);
 }
 
+function getCount(name, fallback) {
+  const v = getInput(name, String(fallback));
+  if (!/^\d+$/.test(v)) throw new Error(`Input ${name} must be a non-negative integer, got ${JSON.stringify(v)}`);
+  return parseInt(v, 10);
+}
+
 function appendFileCommand(envName, text) {
   const file = process.env[envName];
   if (file) fs.appendFileSync(file, text);
@@ -41,21 +47,27 @@ function buildSvg() {
   }
   if (type === 'text') {
     const missing = getInput('missing-text', 'No output');
+    const noMatch = getInput('no-match-text', missing);
+    const maxLines = getCount('max-lines', 50);
+    const maxColumns = getCount('max-columns', 200);
     const file = getInput('text-file');
-    let text;
-    if (file) {
-      text = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
-      if (text === null) console.log(`::warning::text-file ${file} not found; using missing-text`);
+    let shown;
+    if (file && !fs.existsSync(file)) {
+      console.log(`::warning::text-file ${file} not found; using missing-text`);
+      shown = missing;
     } else {
-      text = process.env.INPUT_TEXT || '';
+      const text = file ? fs.readFileSync(file, 'utf8') : process.env.INPUT_TEXT || '';
+      shown = excerpt(text, {
+        startPattern: getInput('start-pattern'),
+        startMatch: getInput('start-match', 'last').toLowerCase(),
+        maxLines,
+      });
+      if (shown === null) {
+        console.log('::warning::start-pattern not found; using no-match-text');
+        shown = noMatch;
+      }
     }
-    if (text !== null) {
-      const maxLines = parseInt(getInput('max-lines', '50'), 10);
-      if (Number.isNaN(maxLines) || maxLines < 0) throw new Error('max-lines must be a non-negative integer');
-      text = excerpt(text, { startPattern: getInput('start-pattern'), maxLines });
-      if (text === null) console.log('::warning::start-pattern not found; using missing-text');
-    }
-    return { svg: makeTextPanel(text === null ? missing : text), what: 'text panel' };
+    return { svg: makeTextPanel(shown, { maxColumns }), what: 'text panel' };
   }
   throw new Error(`Input type must be "badge" or "text", got ${JSON.stringify(type)}`);
 }

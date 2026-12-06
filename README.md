@@ -20,8 +20,6 @@ It comes in two forms that produce identical SVGs:
 ![MinGW failure](tests/fixtures/badge-failure.svg)
 ![tests](tests/fixtures/badge-unicode.svg)
 
-![test totals](tests/fixtures/text-totals.svg)
-
 ## Quick start (GitHub Action)
 
 ```yaml
@@ -64,6 +62,9 @@ green, `failure`/`failed`/`error` are red, `warning`/`unstable` are yellow,
 
 ### A panel from a test log
 
+This is the recipe guile-portability used: `make check` in guile writes
+`check-guile.log`, which ends with a block of totals.
+
 ```yaml
       - name: Test
         id: check
@@ -74,12 +75,24 @@ green, `failure`/`failed`/`error` are red, `warning`/`unstable` are yellow,
         uses: spk121/badgemaker@v1
         with:
           type: text
-          text-file: check-guile.log
+          text-file: guile/check-guile.log
           start-pattern: '^Totals for this test run'
-          max-lines: 11
+          max-lines: 10
           missing-text: Complete test failure
+          no-match-text: Test totals section not found in log
           filename: windows-check.svg
 ```
+
+![test totals](tests/fixtures/text-totals-last.svg)
+
+- If the pattern matches more than once (a log with a re-run, say), the
+  panel starts at the **last** match; set `start-match: first` to change that.
+- `missing-text` is shown when the log does not exist at all, usually because
+  the build failed before the tests ran. `no-match-text` is shown when the log
+  exists but has no totals, usually because the test run crashed.
+- NUL bytes, which some Windows toolchains leave in logs, are removed.
+- Lines longer than `max-columns` (200) are cut short, so a log that
+  unexpectedly comes through as one enormous line still makes a small image.
 
 ### Matrix builds
 
@@ -132,9 +145,12 @@ default token can only write to the repository running the workflow.
 | `color` | from `status` | (badge) a color name, `#hex`, `rgb()` or `hsl()` |
 | `text` | | (text) the text to show |
 | `text-file` | | (text) read the text from this file |
-| `start-pattern` | | (text) regular expression: start at the first matching line |
+| `start-pattern` | | (text) regular expression: start at a matching line |
+| `start-match` | `last` | (text) `first` or `last`: which match to start at |
 | `max-lines` | `50` | (text) at most this many lines; `0` for no limit |
-| `missing-text` | `No output` | (text) shown if `text-file` is missing or `start-pattern` does not match |
+| `max-columns` | `200` | (text) cut longer lines, ending them with `…`; `0` for no limit |
+| `missing-text` | `No output` | (text) shown if `text-file` does not exist |
+| `no-match-text` | `missing-text` | (text) shown if `start-pattern` matches nothing |
 | `filename` | | file name in the branch, e.g. `msys.svg`; required when publishing |
 | `directory` | `${{ github.ref_name }}` | directory in the branch |
 | `branch` | `badges` | branch to commit to; created as an orphan branch if missing |
@@ -155,7 +171,7 @@ anywhere, or run it from a checkout of this repository.
 ```bash
 python badgemaker.py badge --label Cygwin --status success > cygwin.svg
 python badgemaker.py badge --label coverage --status 87% --color '#fe7d37' -o coverage.svg
-python badgemaker.py text --file check-guile.log --start-pattern '^Totals' --max-lines 11 -o check.svg
+python badgemaker.py text --file check-guile.log --start-pattern '^Totals' --max-lines 10 -o check.svg
 make check 2>&1 | tail -n 20 | python badgemaker.py text -o tail.svg
 ```
 
