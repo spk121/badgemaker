@@ -62,8 +62,8 @@ green, `failure`/`failed`/`error` are red, `warning`/`unstable` are yellow,
 
 ### A panel from a test log
 
-This is the recipe guile-portability used: `make check` in guile writes
-`check-guile.log`, which ends with a block of totals.
+This is the recipe guile-portability used: `make check` in older versions
+of guile wrote `check-guile.log`, which ends with a block of totals.
 
 ```yaml
       - name: Test
@@ -84,6 +84,11 @@ This is the recipe guile-portability used: `make check` in guile writes
 ```
 
 ![test totals](tests/fixtures/text-totals-last.svg)
+
+Projects using Automake's test harness print a `Testsuite summary` block
+instead. To show the last one, use `start-pattern: '^# TOTAL:'` and
+`max-lines: 7`. Newer versions of Guile work this way and run two suites;
+guile-build's `.github/scripts/test-summary.sh` turns both into one table.
 
 - If the pattern matches more than once (a log with a re-run, say), the
   panel starts at the **last** match; set `start-match: first` to change that.
