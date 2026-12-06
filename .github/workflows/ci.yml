@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.x'
+
+      - name: JavaScript tests
+        run: node --test "tests/*.test.js"
+
+      - name: Python tests
+        run: python -m unittest discover -s python -v
+
+      - name: Action runs (without publishing)
+        id: local
+        uses: ./
+        with:
+          label: ${{ runner.os }}
+          status: success
+          publish: false
+          output-file: local.svg
+
+      - name: Check the action's output file
+        shell: bash
+        run: |
+          grep -q '<title>${{ runner.os }}: success</title>' local.svg
+
+  # Dogfooding: publish this repository's own CI badge to its "badges" branch.
+  badges:
+    needs: test
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: ./
+        with:
+          label: CI
+          status: ${{ needs.test.result }}
+          filename: ci.svg

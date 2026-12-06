@@ -1,0 +1,20 @@
+[
+  {"name": "badge-success", "type": "badge", "label": "Ubuntu", "status": "success"},
+  {"name": "badge-failure", "type": "badge", "label": "MinGW-clang-x86_64", "status": "failure"},
+  {"name": "badge-color", "type": "badge", "label": "coverage", "status": "87%", "color": "#fe7d37"},
+  {"name": "badge-named-color", "type": "badge", "label": "build", "status": "passing", "color": "green"},
+  {"name": "badge-status-only", "type": "badge", "label": "", "status": "cancelled"},
+  {"name": "badge-unknown-status", "type": "badge", "label": "version", "status": "v1.2.3"},
+  {"name": "badge-escaping", "type": "badge", "label": "<a & 'b'>", "status": "\"quoted\""},
+  {"name": "badge-unicode", "type": "badge", "label": "tests ✓", "status": "3 fails, 1 error", "color": "orange"},
+  {"name": "text-ascii-face", "type": "text", "textFile": "ascii_face.txt"},
+  {"name": "text-totals", "type": "text", "textFile": "check-guile.log", "startPattern": "^Totals for this test run", "maxLines": 10},
+  {"name": "text-no-match", "type": "text", "textFile": "check-guile.log", "startPattern": "^No such line", "missingText": "Complete test failure"},
+  {"name": "text-max-lines", "type": "text", "textFile": "check-guile.log", "maxLines": 3},
+  {"name": "text-tabs-crlf", "type": "text", "text": "\r\n\r\na\tb\r\nab\tc   \r\n\tabcd\te\r\n<&>\u0000\r\n\r\n"},
+  {"name": "text-empty", "type": "text", "text": ""},
+  {"name": "text-totals-last", "type": "text", "textFile": "check-guile-rerun.log", "startPattern": "^Totals for this test run", "maxLines": 10},
+  {"name": "text-totals-first", "type": "text", "textFile": "check-guile-rerun.log", "startPattern": "^Totals for this test run", "startMatch": "first", "maxLines": 10},
+  {"name": "text-long-lines", "type": "text", "textFile": "check-guile-rerun.log", "maxLines": 4, "maxColumns": 40},
+  {"name": "text-no-match-text", "type": "text", "textFile": "check-guile.log", "startPattern": "^No such line", "missingText": "Complete test failure", "noMatchText": "Test totals section not found in log"}
+]

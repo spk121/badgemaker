@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="173" height="24" role="img" aria-label="tests ✓: 3 fails, 1 error">
+  <title>tests ✓: 3 fails, 1 error</title>
+  <defs>
+    <linearGradient id="labelGradient" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#444"/>
+      <stop offset="100%" stop-color="#000"/>
+    </linearGradient>
+    <linearGradient id="statusGradient" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="orange" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="orange"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="64" height="24" fill="url(#labelGradient)"/>
+  <text x="10" y="17" textLength="44" lengthAdjust="spacingAndGlyphs" font-family="Verdana,DejaVu Sans,sans-serif" font-size="12" fill="#fff" style="filter: drop-shadow(1px 1px 1px rgba(0,0,0,0.3));">tests ✓</text>
+  <rect x="64" y="0" width="109" height="24" fill="url(#statusGradient)"/>
+  <text x="74" y="17" textLength="89" lengthAdjust="spacingAndGlyphs" font-family="Verdana,DejaVu Sans,sans-serif" font-size="12" fill="#fff" style="filter: drop-shadow(1px 1px 1px rgba(0,0,0,0.3));">3 fails, 1 error</text>
+</svg>

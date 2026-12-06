@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="336" height="80">
+  <rect width="336" height="80" rx="4" ry="4" fill="#000"/>
+  <text font-family="DejaVu Sans Mono,Consolas,Menlo,monospace" font-size="13" fill="#fff">
+    <tspan x="8" y="24" xml:space="preserve" style="white-space: pre;">Running 00-initial-env.test</tspan>
+    <tspan x="8" y="40" xml:space="preserve" style="white-space: pre;">PASS: 00-initial-env.test: goopsless: +…</tspan>
+    <tspan x="8" y="56" xml:space="preserve" style="white-space: pre;">FAIL: ports.test: very long diagnostic …</tspan>
+    <tspan x="8" y="72" xml:space="preserve" style="white-space: pre;">Totals for this test run:</tspan>
+  </text>
+</svg>
