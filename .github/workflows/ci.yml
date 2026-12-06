@@ -47,7 +47,8 @@ jobs:
 
       - name: Check the action's output file
         shell: bash
-        run: grep -q '<title>${{ runner.os }}: success</title>' local.svg
+        run: |
+          grep -q '<title>${{ runner.os }}: success</title>' local.svg
 
   # Dogfooding: publish this repository's own CI badge to its "badges" branch.
   badges:

@@ -20,7 +20,7 @@ inputs:
       and skipped pick a color automatically, so steps.<id>.outcome works as is.
     default: ''
   color:
-    description: (badge) Color of the right side: a name, #hex, rgb() or hsl(). Default depends on status.
+    description: '(badge) Color of the right side: a name, #hex, rgb() or hsl(). Default depends on status.'
     default: ''
   text:
     description: (text) The text to show.
@@ -50,7 +50,7 @@ inputs:
     description: Repository to commit to (owner/name). Another repository needs a token that can write to it.
     default: ${{ github.repository }}
   token:
-    description: Token used to commit. The default GITHUB_TOKEN needs "permissions: contents: write".
+    description: 'Token used to commit. The default GITHUB_TOKEN needs "permissions: contents: write".'
     default: ${{ github.token }}
   commit-message:
     description: Commit message. Default names the file and the badge.
